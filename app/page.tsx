@@ -95,35 +95,40 @@ export default function PointsManagementApp() {
       return
     }
 
-    const snameRes = await fetch(`${BASE_URL}/sname`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fname, lname }),
-    }).then((res) => res.json())
-
-    if (snameRes.exists) {
-      setSignupMessage("Name already exists. Try signing in.")
-      return
-    }
-
     if (pw1 !== pw2) {
       setSignupMessage("Passwords do not match.")
       return
     }
 
-    const idRes = await fetch(`${BASE_URL}/id`).then((res) => res.json())
-    const signupRes = await fetch(`${BASE_URL}/signup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: idRes.id, fname, lname, password: pw1 }),
-    }).then((res) => res.json())
+    try {
+      const snameRes = await fetch(`${BASE_URL}/sname`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fname, lname }),
+      }).then((res) => res.json())
 
-    if (signupRes.success) {
-      alert("Signup successful!")
-      setSignupForm({ fname: "", lname: "", pw1: "", pw2: "" })
-      showMain()
-    } else {
-      setSignupMessage("Signup failed.")
+      if (snameRes.exists) {
+        setSignupMessage("Name already exists. Try signing in.")
+        return
+      }
+
+      const idRes = await fetch(`${BASE_URL}/id`).then((res) => res.json())
+      const signupRes = await fetch(`${BASE_URL}/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: idRes.id, fname, lname, password: pw1 }),
+      }).then((res) => res.json())
+
+      if (signupRes.success) {
+        alert("Signup successful!")
+        setSignupForm({ fname: "", lname: "", pw1: "", pw2: "" })
+        showMain()
+      } else {
+        setSignupMessage("Signup failed.")
+      }
+    } catch (error) {
+      console.error("[v0] Signup error:", error)
+      setSignupMessage("Connection error. Make sure the server is running.")
     }
   }
 
@@ -135,32 +140,47 @@ export default function PointsManagementApp() {
       return
     }
 
-    const res = await fetch(`${BASE_URL}/signin`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fname, lname, password }),
-    }).then((res) => res.json())
+    try {
+      const res = await fetch(`${BASE_URL}/signin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fname, lname, password }),
+      }).then((res) => res.json())
 
-    if (res.success) {
-      sessionStorage.setItem("userId", res.id)
-      sessionStorage.setItem("fname", res.fname)
-      setCurrentUserId(res.id)
-      setCurrentUserName(res.fname)
-      navigateToView("points-menu")
-    } else {
-      setSigninMessage("Incorrect name or password.")
+      if (res.success) {
+        sessionStorage.setItem("userId", res.id)
+        sessionStorage.setItem("fname", res.fname)
+        setCurrentUserId(res.id)
+        setCurrentUserName(res.fname)
+        navigateToView("points-menu")
+      } else {
+        setSigninMessage("Incorrect name or password.")
+      }
+    } catch (error) {
+      console.error("[v0] Signin error:", error)
+      setSigninMessage("Connection error. Make sure the server is running.")
     }
   }
 
   const fetchAddPointsInfo = async () => {
-    const totalRes = await fetch(`${BASE_URL}/points/total`).then((res) => res.json())
-    const balanceRes = await fetch(`${BASE_URL}/points/${currentUserId}`).then((res) => res.json())
-    setAddPointsInfo(`Available: ${100000 - totalRes.total} | Your Points: ${balanceRes.points}`)
+    try {
+      const totalRes = await fetch(`${BASE_URL}/points/total`).then((res) => res.json())
+      const balanceRes = await fetch(`${BASE_URL}/points/${currentUserId}`).then((res) => res.json())
+      setAddPointsInfo(`Available: ${100000 - totalRes.total} | Your Points: ${balanceRes.points}`)
+    } catch (error) {
+      console.error("[v0] Fetch add points info error:", error)
+      setAddPointsInfo("Error loading points info")
+    }
   }
 
   const fetchSubtractPointsInfo = async () => {
-    const res = await fetch(`${BASE_URL}/points/${currentUserId}`).then((res) => res.json())
-    setSubtractPointsInfo(`Your Points: ${res.points}`)
+    try {
+      const res = await fetch(`${BASE_URL}/points/${currentUserId}`).then((res) => res.json())
+      setSubtractPointsInfo(`Your Points: ${res.points}`)
+    } catch (error) {
+      console.error("[v0] Fetch subtract points info error:", error)
+      setSubtractPointsInfo("Error loading points info")
+    }
   }
 
   const addPoints = async () => {
@@ -171,20 +191,25 @@ export default function PointsManagementApp() {
       return
     }
 
-    const res = await fetch(`${BASE_URL}/points/add/${currentUserId}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount }),
-    }).then((res) => res.json())
+    try {
+      const res = await fetch(`${BASE_URL}/points/add/${currentUserId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      }).then((res) => res.json())
 
-    if (res.success) {
-      setAddPointsMessage("Transaction has been successful")
-      setTimeout(() => {
-        setAddAmount("")
-        showPointsMenu()
-      }, 2000)
-    } else {
-      setAddPointsMessage(res.message)
+      if (res.success) {
+        setAddPointsMessage("Transaction has been successful")
+        setTimeout(() => {
+          setAddAmount("")
+          showPointsMenu()
+        }, 2000)
+      } else {
+        setAddPointsMessage(res.message)
+      }
+    } catch (error) {
+      console.error("[v0] Add points error:", error)
+      setAddPointsMessage("Connection error. Make sure the server is running.")
     }
   }
 
@@ -196,26 +221,36 @@ export default function PointsManagementApp() {
       return
     }
 
-    const res = await fetch(`${BASE_URL}/points/subtract/${currentUserId}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount }),
-    }).then((res) => res.json())
+    try {
+      const res = await fetch(`${BASE_URL}/points/subtract/${currentUserId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      }).then((res) => res.json())
 
-    if (res.success) {
-      setSubtractPointsMessage("Transaction has been successful")
-      setTimeout(() => {
-        setSubtractAmount("")
-        showPointsMenu()
-      }, 2000)
-    } else {
-      setSubtractPointsMessage(res.message)
+      if (res.success) {
+        setSubtractPointsMessage("Transaction has been successful")
+        setTimeout(() => {
+          setSubtractAmount("")
+          showPointsMenu()
+        }, 2000)
+      } else {
+        setSubtractPointsMessage(res.message)
+      }
+    } catch (error) {
+      console.error("[v0] Subtract points error:", error)
+      setSubtractPointsMessage("Connection error. Make sure the server is running.")
     }
   }
 
   const checkBalance = async () => {
-    const res = await fetch(`${BASE_URL}/points/${currentUserId}`).then((res) => res.json())
-    alert(`Your balance is: ${res.points}`)
+    try {
+      const res = await fetch(`${BASE_URL}/points/${currentUserId}`).then((res) => res.json())
+      alert(`Your balance is: ${res.points}`)
+    } catch (error) {
+      console.error("[v0] Check balance error:", error)
+      alert("Connection error. Make sure the server is running.")
+    }
   }
 
   const backToMain = () => {
@@ -504,7 +539,7 @@ export default function PointsManagementApp() {
             {currentView === "main-menu" && (
               <div className="space-y-4">
                 <div className="bank-logo">PM</div>
-                <h1 className="text-3xl font-light text-gray-800 mb-6">Welcome to Points Manager</h1>
+                <h1 className="text-3xl font-light text-gray-800 mb-6">Welcome to PointsManager</h1>
                 <p className="text-gray-600 mb-8">Your trusted points management system</p>
 
                 <Button
